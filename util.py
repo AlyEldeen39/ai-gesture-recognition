@@ -45,12 +45,10 @@ class Finger:
 
     @property
     def primary_hinge(self) -> Point:
-        # The main bending knuckle (PIP for fingers, IP for thumb)
         return self.joints[1]
 
     @property
     def secondary_hinge(self) -> Point:
-        # The upper knuckle (DIP for fingers, IP for thumb)
         return self.joints[2]
 
     @property
@@ -109,10 +107,7 @@ class HandAnalyzer:
         dist = np.hypot(x2 - x1, y2 - y1)
         return np.interp(dist, [0, 1], [0, 1000])
 
-    # --- The Abstracted Magic ---
-
     def get_bend_state(self, finger: Finger) -> BendState:
-        """Calculates the bend state dynamically for ANY given finger."""
         angle = self.calc_angle(
             finger.base, finger.primary_hinge, finger.secondary_hinge
         )
@@ -127,12 +122,29 @@ class HandAnalyzer:
             return BendState.CURLED
 
     def get_tip_distance(self, f1: Finger, f2: Finger) -> float:
-        """Returns the scaled distance between any two finger tips."""
         return self.calc_distance(f1.tip, f2.tip)
 
-    # --- Relational Logic (The "Lego Pieces") ---
-
     def is_pinched(self, finger: Finger, threshold=40.0) -> bool:
-        """Returns True if the distance between two tips is below the threshold."""
         dist = self.get_tip_distance(finger, self.thumb)
         return dist < threshold
+
+    def is_pointing(self) -> bool:
+        index_up = self.get_bend_state(self.index) in [
+            BendState.STRAIGHT,
+            BendState.SLIGHTLY_BENT,
+        ]
+
+        middle_down = self.get_bend_state(self.middle) in [
+            BendState.CURLED,
+            BendState.NINETY_DEGREE,
+        ]
+        ring_down = self.get_bend_state(self.ring) in [
+            BendState.CURLED,
+            BendState.NINETY_DEGREE,
+        ]
+        pinky_down = self.get_bend_state(self.pinky) in [
+            BendState.CURLED,
+            BendState.NINETY_DEGREE,
+        ]
+
+        return index_up and middle_down and ring_down and pinky_down
